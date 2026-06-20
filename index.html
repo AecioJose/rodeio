@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cronómetro de Rodeio</title>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Rye&family=Roboto:wght@400;700&display=swap');
+
+        :root {
+            --wood-dark: #3e2723;
+            --wood-medium: #5d4037;
+            --leather: #8d6e63;
+            --green-timer: #2e7d32;
+            --text-light: #efebe9;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: var(--wood-dark);
+            background-image: repeating-linear-gradient(
+                45deg,
+                rgba(0,0,0,0.1) 0px,
+                rgba(0,0,0,0.1) 2px,
+                transparent 2px,
+                transparent 4px
+            );
+            color: var(--text-light);
+            display: flex;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        h1, h2 {
+            font-family: 'Rye', serif;
+            text-align: center;
+            text-shadow: 2px 2px 4px #000;
+        }
+
+        /* PAINEL CENTRAL (Controlos) */
+        .center-panel {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem;
+            margin-right: 350px; /* Espaço para o painel direito no desktop */
+        }
+
+        .center-panel h1 {
+            font-size: 3.5rem;
+            color: #ffb300;
+            margin-bottom: 1rem;
+        }
+
+        /* CRONÓMETRO GIGANTE CENTRAL */
+        .timer-main {
+            background-color: var(--green-timer);
+            color: white;
+            font-family: monospace;
+            font-size: 10rem; /* Tamanho gigante para o projetor */
+            font-weight: bold;
+            padding: 20px 60px;
+            border-radius: 20px;
+            border: 6px solid #fff;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.8), inset 0 0 20px rgba(0,0,0,0.5);
+            margin-bottom: 3rem;
+            text-align: center;
+            letter-spacing: 5px;
+            line-height: 1;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            max-width: 500px;
+            margin-bottom: 2rem;
+        }
+
+        .input-group label {
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+            color: #ffb300;
+            font-size: 1.2rem;
+            text-align: center;
+        }
+
+        input[type="text"] {
+            padding: 15px;
+            font-size: 1.5rem;
+            text-align: center;
+            border: 3px solid var(--leather);
+            border-radius: 8px;
+            background-color: #fff8e1;
+            color: #333;
+            font-family: 'Roboto', sans-serif;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .controls {
+            display: flex;
+            gap: 1.5rem;
+        }
+
+        button {
+            padding: 15px 30px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            text-transform: uppercase;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.5);
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+
+        button:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 3px rgba(0,0,0,0.5);
+        }
+
+        #btnToggle { background-color: #2e7d32; color: white; min-width: 250px; font-size: 1.4rem;}
+        #btnSave { background-color: #fbc02d; color: #333; font-size: 1.4rem;}
+        #btnReset { background-color: #1976d2; color: white; font-size: 1.4rem;}
+
+        /* PAINEL DIREITO (Lista) */
+        .right-panel {
+            position: fixed;
+            right: 0;
+            top: 0;
+            width: 350px;
+            height: 100vh;
+            background-color: var(--wood-medium);
+            border-left: 5px solid var(--leather);
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            box-shadow: -4px 0 15px rgba(0,0,0,0.8);
+            z-index: 500;
+        }
+
+        .right-panel h2 {
+            font-size: 1.8rem;
+            color: #ffb300;
+            margin-bottom: 1rem;
+            border-bottom: 2px dashed var(--leather);
+            padding-bottom: 10px;
+        }
+
+        .manual-add {
+            background-color: rgba(0,0,0,0.2);
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .manual-add input { font-size: 1rem; padding: 8px; }
+        #btnAddManual { background-color: #f57c00; color: white; font-size: 1rem; padding: 10px; }
+
+        .records-container {
+            flex-grow: 1;
+            overflow-y: auto;
+            background-color: rgba(0,0,0,0.3);
+            border-radius: 8px;
+            padding: 10px;
+            margin-bottom: 1rem;
+        }
+
+        .record-item {
+            background-color: var(--text-light);
+            color: #333;
+            padding: 10px;
+            margin-bottom: 10px;
+            border-radius: 6px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: bold;
+            border-left: 5px solid var(--leather);
+        }
+
+        .record-info { display: flex; flex-direction: column; }
+        .record-time { color: var(--green-timer); font-size: 1.2rem; }
+        
+        .btn-delete {
+            background-color: #d32f2f;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+
+        #btnClearAll { background-color: #7f0000; color: white; font-size: 1rem; }
+
+        /* RESPONSIVO */
+        @media (max-width: 1200px) {
+            .timer-main { font-size: 7rem; padding: 15px 40px; }
+        }
+
+        @media (max-width: 900px) {
+            body { flex-direction: column; }
+            .center-panel { margin-right: 0; padding: 2rem 1rem; }
+            .timer-main { font-size: 5rem; padding: 10px 20px; border-width: 4px; margin-bottom: 2rem;}
+            .controls { flex-direction: column; width: 100%; max-width: 400px; }
+            .right-panel {
+                position: relative;
+                width: 100%;
+                height: auto;
+                border-left: none;
+                border-top: 5px solid var(--leather);
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- REFERÊNCIA DO ÁUDIO -->
+    <!-- Substitua o atributo src pelo caminho real do seu ficheiro de áudio no GitHub -->
+    <audio id="audio8s" src="audio-montada.mp3"></audio>
+
+    <div class="center-panel">
+        <h1>Arena de Rodeio</h1>
+        
+        <!-- Cronómetro centralizado e gigante -->
+        <div class="timer-main" id="timerDisplay">00.000</div>
+        
+        <div class="input-group">
+            <label for="riderName">Nome do Peão na Montada:</label>
+            <input type="text" id="riderName" placeholder="Ex: João da Silva">
+        </div>
+
+        <div class="controls">
+            <button id="btnToggle">▶ Play (Espaço)</button>
+            <button id="btnSave">💾 Guardar (S)</button>
+            <button id="btnReset">🔄 Reiniciar</button>
+        </div>
+    </div>
+
+    <div class="right-panel">
+        <h2>Tempos Registados</h2>
+        
+        <div class="manual-add">
+            <input type="text" id="manualName" placeholder="Nome (Inclusão Manual)">
+            <input type="text" id="manualTime" placeholder="Tempo (Ex: 08.500)">
+            <button id="btnAddManual">+ Incluir Manualmente</button>
+        </div>
+
+        <div class="records-container" id="recordsList">
+            <!-- Os itens serão inseridos aqui via JavaScript -->
+        </div>
+
+        <button id="btnClearAll">🗑️ Limpar Todo o Histórico</button>
+    </div>
+
+    <script>
+        // --- Variáveis do Cronómetro ---
+        let startTime = 0;
+        let elapsedTime = 0;
+        let timerInterval;
+        let isRunning = false;
+        let audioPlayed = false;
+
+        // --- Elementos DOM ---
+        const display = document.getElementById('timerDisplay');
+        const audio = document.getElementById('audio8s');
+        const riderNameInput = document.getElementById('riderName');
+        const recordsList = document.getElementById('recordsList');
+
+        // --- Histórico (LocalStorage) ---
+        let records = JSON.parse(localStorage.getItem('rodeoRecords')) || [];
+
+        // Inicializa a renderização da lista
+        renderList();
+
+        // --- Funções de Formatação de Tempo ---
+        function formatTime(ms) {
+            let totalSeconds = ms / 1000;
+            let seconds = Math.floor(totalSeconds);
+            let milliseconds = Math.floor((totalSeconds - seconds) * 1000);
+            
+            let sDisplay = seconds < 10 ? "0" + seconds : seconds;
+            let msDisplay = milliseconds < 100 ? (milliseconds < 10 ? "00" + milliseconds : "0" + milliseconds) : milliseconds;
+            
+            return `${sDisplay}.${msDisplay}`;
+        }
+
+        function updateDisplay() {
+            const currentTime = Date.now();
+            elapsedTime = currentTime - startTime;
+            display.textContent = formatTime(elapsedTime);
+
+            // Gatilho do Áudio ao passar de 8 segundos exatamente (8000 ms)
+            if (elapsedTime >= 8000 && !audioPlayed) {
+                audio.play().catch(err => console.log("Erro ao tocar áudio (interação do utilizador necessária):", err));
+                audioPlayed = true;
+            }
+        }
+
+        function toggleTimer() {
+            if (!isRunning) {
+                startTime = Date.now() - elapsedTime;
+                timerInterval = setInterval(updateDisplay, 10);
+                isRunning = true;
+                document.getElementById('btnToggle').innerHTML = '⏸ Pausa (Espaço)';
+                document.getElementById('btnToggle').style.backgroundColor = '#d32f2f'; // Vermelho
+            } else {
+                clearInterval(timerInterval);
+                isRunning = false;
+                document.getElementById('btnToggle').innerHTML = '▶ Play (Espaço)';
+                document.getElementById('btnToggle').style.backgroundColor = '#2e7d32'; // Verde
+            }
+        }
+
+        function saveTimer() {
+            if (elapsedTime === 0 && !isRunning) return; // Evita guardar cronómetro zerado
+
+            if (isRunning) {
+                toggleTimer(); // Pausa o cronómetro
+            }
+            
+            const name = riderNameInput.value.trim() || "Peão Desconhecido";
+            const timeString = formatTime(elapsedTime);
+            
+            addRecord(name, timeString);
+            
+            resetTimer(); // Zera o cronómetro automaticamente
+            riderNameInput.value = ''; // Limpa o campo do nome
+            riderNameInput.focus(); // Retorna o foco para o campo de nome para a próxima pessoa
+        }
+
+        function resetTimer() {
+            if (isRunning) {
+                toggleTimer(); // Pausa se estiver a correr
+            }
+            elapsedTime = 0;
+            audioPlayed = false;
+            display.textContent = "00.000";
+        }
+
+        document.getElementById('btnToggle').addEventListener('click', function() {
+            toggleTimer();
+            this.blur(); // Remove foco para evitar duplo clique com o Espaço
+        });
+
+        document.getElementById('btnSave').addEventListener('click', function() {
+            saveTimer();
+            this.blur();
+        });
+
+        document.getElementById('btnReset').addEventListener('click', function() {
+            resetTimer();
+            this.blur();
+        });
+
+        // --- Atalhos de Teclado ---
+        document.addEventListener('keydown', (e) => {
+            // Ignora os atalhos se estiver a escrever no input de texto
+            if (e.target.tagName === 'INPUT') return;
+
+            if (e.code === 'Space') {
+                e.preventDefault(); // Evita o scroll da página ao apertar espaço
+                toggleTimer();
+            } else if (e.code === 'KeyS' || e.key === 's' || e.key === 'S') {
+                e.preventDefault();
+                saveTimer();
+            }
+        });
+
+        // --- Inclusão Manual ---
+        document.getElementById('btnAddManual').addEventListener('click', () => {
+            const mName = document.getElementById('manualName').value.trim();
+            const mTime = document.getElementById('manualTime').value.trim();
+
+            if (mName && mTime) {
+                addRecord(mName, mTime);
+                document.getElementById('manualName').value = '';
+                document.getElementById('manualTime').value = '';
+            } else {
+                alert("Preencha o nome e o tempo para incluir manualmente.");
+            }
+        });
+
+        // --- Manipulação da Lista e Ordenação ---
+        function addRecord(name, timeStr) {
+            const record = {
+                id: Date.now(), // ID único para facilitar a exclusão
+                name: name,
+                time: timeStr
+            };
+            records.push(record);
+            
+            // ORDENAÇÃO: Maior tempo no topo (Decrescente)
+            records.sort((a, b) => {
+                // Substitui vírgula por ponto para garantir que converte para número corretamente
+                const timeA = parseFloat(a.time.replace(',', '.'));
+                const timeB = parseFloat(b.time.replace(',', '.'));
+                return timeB - timeA;
+            });
+
+            saveRecords();
+            renderList();
+        }
+
+        function deleteRecord(id) {
+            records = records.filter(rec => rec.id !== id);
+            saveRecords();
+            renderList();
+        }
+
+        document.getElementById('btnClearAll').addEventListener('click', () => {
+            if (confirm("Tem a certeza que deseja apagar todo o histórico?")) {
+                records = [];
+                saveRecords();
+                renderList();
+            }
+        });
+
+        function saveRecords() {
+            localStorage.setItem('rodeoRecords', JSON.stringify(records));
+        }
+
+        function renderList() {
+            recordsList.innerHTML = '';
+            records.forEach(rec => {
+                const div = document.createElement('div');
+                div.className = 'record-item';
+                
+                div.innerHTML = `
+                    <div class="record-info">
+                        <span>${rec.name}</span>
+                        <span class="record-time">${rec.time}s</span>
+                    </div>
+                    <button class="btn-delete" onclick="deleteRecord(${rec.id})">X</button>
+                `;
+                recordsList.appendChild(div);
+            });
+        }
+    </script>
+</body>
+</html>
